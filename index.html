@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title id="pageTitle">churi ♡</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --pink-pastel: #ffd9e8;
+      --pink-soft: #fff2f7;
+      --pink-deep: #eb7aa3;
+      --cream-soft: #fffdfd;
+      --card-bg: rgba(255, 255, 255, 0.95);
+      --border-pastel: rgba(235, 122, 163, 0.25);
+      --text-main: #4c3b47;
+      --text-muted: #856b7b;
+      --shadow-pastel: 0 12px 28px rgba(214, 138, 171, 0.16);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Quicksand', 'Mitr', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100vh;
+      color: var(--text-main);
+      background-color: var(--cream-soft);
+      background-image:
+        radial-gradient(rgba(255, 182, 210, 0.34) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(255, 224, 236, 0.55) 1.4px, transparent 1.4px),
+        linear-gradient(155deg, #ffffff 0%, #fff4f8 52%, #ffe6f0 100%);
+      background-size: 36px 36px, 54px 54px, 100% 100%;
+      background-position: 0 0, 18px 27px, 0 0;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ลูกเล่นเกล็ดหิมะ & ดาว โทนขาว-ชมพู (ไม่มีอิโมจิ) */
+    .fx-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .fx-star {
+      position: absolute;
+      clip-path: polygon(50% 0%, 62% 36%, 100% 50%, 62% 64%, 50% 100%, 38% 64%, 0% 50%, 38% 36%);
+      background: rgba(255, 255, 255, 0.96);
+      filter: drop-shadow(0 0 6px rgba(244, 152, 188, 0.55));
+      opacity: 0;
+      animation: starRise linear infinite;
+      will-change: transform, opacity;
+    }
+
+    .fx-snow {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 0 0 2px rgba(255, 204, 224, 0.45), 0 0 10px rgba(255, 255, 255, 0.95);
+      opacity: 0;
+      animation: snowFall linear infinite;
+      will-change: transform, opacity;
+    }
+
+    @keyframes starRise {
+      0% { transform: translate3d(0, 20px, 0) rotate(0deg) scale(0.75); opacity: 0; }
+      20% { opacity: 0.9; }
+      55% { opacity: 0.48; }
+      85% { opacity: 0.85; }
+      100% { transform: translate3d(14px, -112vh, 0) rotate(190deg) scale(1.08); opacity: 0; }
+    }
+
+    @keyframes snowFall {
+      0% { transform: translate3d(0, -10vh, 0) scale(0.8); opacity: 0; }
+      15% { opacity: 0.9; }
+      85% { opacity: 0.65; }
+      100% { transform: translate3d(-14px, 112vh, 0) scale(1.05); opacity: 0; }
+    }
+
+    /* หน้าแรกต้อนรับ */
+    .welcome-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .welcome-screen.hidden { display: none; }
+
+    .welcome-card {
+      width: 100%;
+      max-width: 356px;
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      border: 2px solid #ffffff;
+      border-radius: 32px;
+      padding: 30px 22px 26px;
+      text-align: center;
+      box-shadow: var(--shadow-pastel);
+      animation: cardFadeIn 0.4s ease;
+    }
+
+    @keyframes cardFadeIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .welcome-clean-img {
+      width: 88px;
+      height: 88px;
+      object-fit: contain;
+      margin: 0 auto 14px;
+      display: block;
+      animation: gentleFloat 3s ease-in-out infinite;
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .welcome-name {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: 0.3px;
+      margin-bottom: 10px;
+    }
+
+    .welcome-desc {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.85;
+      white-space: pre-line;
+      margin-bottom: 22px;
+    }
+
+    .pink-action-btn {
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 24px;
+      border: 2px solid #ffffff;
+      background: linear-gradient(135deg, #ffa4c6, var(--pink-deep));
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(235, 122, 163, 0.3);
+      transition: transform 0.16s ease;
+    }
+
+    .pink-action-btn:active { transform: scale(0.97); }
+
+    /* หน้าโปรไฟล์และคอนแทคหลัก */
+    .main-screen {
+      display: none;
+      width: 100%;
+      max-width: 405px;
+      margin: 0 auto;
+      padding: 18px 14px 76px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .main-screen.active {
+      display: block;
+      animation: cardFadeIn 0.4s ease;
+    }
+
+    .top-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .back-pill-btn, .music-pill-btn {
+      background: var(--card-bg);
+      border: 1.5px solid var(--border-pastel);
+      color: var(--text-main);
+      padding: 7px 14px;
+      border-radius: 20px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(214, 138, 171, 0.12);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s ease;
+    }
+
+    .back-pill-btn:active, .music-pill-btn:active { transform: scale(0.96); }
+
+    .music-pill-btn.playing {
+      border-color: var(--pink-deep);
+      color: var(--pink-deep);
+      background: #fff4f8;
+    }
+
+    .profile-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      border: 2px solid #ffffff;
+      border-radius: 30px;
+      padding: 12px 14px 22px;
+      text-align: center;
+      box-shadow: var(--shadow-pastel);
+      margin-bottom: 16px;
+    }
+
+    .banner-frame {
+      width: 100%;
+      height: 152px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 2px solid #ffffff;
+      background: linear-gradient(135deg, var(--pink-pastel), var(--pink-soft));
+    }
+
+    .banner-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .avatar-stage {
+      position: relative;
+      width: 124px;
+      height: 124px;
+      margin: -54px auto 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 3;
+    }
+
+    .avatar-photo-circle {
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 3px solid #ffffff;
+      background: #fff5f9;
+      box-shadow: 0 6px 16px rgba(235, 122, 163, 0.22);
+      position: relative;
+      z-index: 1;
+    }
+
+    .avatar-photo-circle img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .avatar-frame-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .shop-name-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin-top: 2px;
+    }
+
+    .shop-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: 0.3px;
+    }
+
+    .floating-name-png {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      animation: namePngFloat 2.8s ease-in-out infinite;
+    }
+
+    @keyframes namePngFloat {
+      0%, 100% { transform: translateY(0px) rotate(-4deg); }
+      50% { transform: translateY(-4px) rotate(5deg); }
+    }
+
+    .bio-panel {
+      margin-top: 10px;
+      padding: 6px 10px 0;
+      font-size: 13.5px;
+      line-height: 1.9;
+      color: var(--text-muted);
+      white-space: pre-line;
+      text-align: center;
+    }
+
+    .links-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pastel-link-box {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 2px solid #ffffff;
+      border-radius: 22px;
+      padding: 15px 18px;
+      text-decoration: none;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: var(--shadow-pastel);
+      transition: transform 0.16s ease;
+    }
+
+    .pastel-link-box:nth-child(odd) {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.97), rgba(255, 234, 243, 0.94));
+    }
+
+    .pastel-link-box:nth-child(even) {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.97), rgba(255, 246, 250, 0.94));
+    }
+
+    .pastel-link-box:active { transform: scale(0.98); }
+
+    .link-arrow {
+      color: var(--pink-deep);
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+
+  <audio
+    id="bgMusic"
+    loop
+    preload="auto"
+    playsinline
+    src="https://file.garden/asG8Gt-rqWIpi3II/%5BAudio%5D%20Raiden%20X%20CHANYEOL%20(%E1%84%8E%E1%85%A1%E1%86%AB%E1%84%8B%E1%85%A7%E1%86%AF)%20%E2%80%93%20Yours%20(Feat.%20LeeHi%20(%E1%84%8B%E1%85%B5%E1%84%92%E1%85%A1%E1%84%8B%E1%85%B5)%2C%20CHANGMO%20(%E1%84%8E%E1%85%A1%E1%86%BC%E1%84%86%E1%85%A9)).mp3"
+  ></audio>
+
+  <!-- หน้าแรกต้อนรับ -->
+  <section class="welcome-screen" id="welcomeScreen">
+    <div class="welcome-card">
+      <img id="welcomeImg" src="https://files.catbox.moe/h5ii01.png" alt="churi" class="welcome-clean-img">
+      <h1 class="welcome-name" id="welcomeNameText">churi</h1>
+      <div class="welcome-desc" id="welcomeDescText">welcome to churi
+click to watch</div>
+      <button type="button" class="pink-action-btn" id="goToContactBtn" onclick="enterContactPage()">go to contact  ♡</button>
+    </div>
+  </section>
+
+  <!-- หน้าโปรไฟล์และคอนแทค -->
+  <main class="main-screen" id="mainScreen">
+    <div class="top-header-row">
+      <button type="button" class="back-pill-btn" onclick="backToWelcome()">← หน้าแรก</button>
+      <button type="button" class="music-pill-btn" id="musicPillBtn" onclick="toggleMusicBtn(event)">♫ เพลง</button>
+    </div>
+
+    <div class="profile-card">
+      <div class="banner-frame">
+        <img id="bannerImg" src="https://files.catbox.moe/08w0zf.jpeg" alt="Banner">
+      </div>
+
+      <div class="avatar-stage">
+        <div class="avatar-photo-circle">
+          <img id="profileImg" src="https://files.catbox.moe/0r38hq.jpeg" alt="Profile">
+        </div>
+        <img id="profileFrameImg" class="avatar-frame-overlay" src="" alt="" style="display:none;">
+      </div>
+
+      <div class="shop-name-row">
+        <span class="shop-title" id="shopTitleText">churi</span>
+        <img id="nameSideImg" class="floating-name-png" src="https://files.catbox.moe/gp9ff1.png" alt="Icon">
+      </div>
+
+      <div class="bio-panel" id="bioPanelText">♡{֯ ༷𝖽𝗆݂𓈒 𝖿𝗈݁𝗋 ༷𝗐𝗈݂𝗋𝗄 𓈒ִּׂ⑅𓈒</div>
+    </div>
+
+    <div class="links-stack" id="linksStack"></div>
+  </main>
+
+  <script>
+    const DB_COLLECTION = "churi_config";
+    const DEFAULT_MUSIC = "https://file.garden/asG8Gt-rqWIpi3II/%5BAudio%5D%20Raiden%20X%20CHANYEOL%20(%E1%84%8E%E1%85%A1%E1%86%AB%E1%84%8B%E1%85%A7%E1%86%AF)%20%E2%80%93%20Yours%20(Feat.%20LeeHi%20(%E1%84%8B%E1%85%B5%E1%84%92%E1%85%A1%E1%84%8B%E1%85%B5)%2C%20CHANGMO%20(%E1%84%8E%E1%85%A1%E1%86%BC%E1%84%86%E1%85%A9)).mp3";
+
+    const DEFAULT_LINKS = [
+      { title: "♡ liּ݂ne  𓈒:  @݁351h݂ssmr݁  ּ♡", url: "https://lin.ee/tClMC2Y" },
+      { title: "♡ ♡𐄙   lin݂e  𓈒ส่ว݁นตั݂ว𓈒  ตอ݁บไว݂  ֯", url: "https://line.me/ti/p/KgFGAdGuyS" },
+      { title: "♡ 𓈒ּּּּּꘓ˳ཾ ᜓ꠆ׅ   ᜓ˳༷ׅ𐡏ᢃ𓈒ཾ    cr݁edּ݂it", url: "https://jumie.luvmeowchi.workers.dev" }
+    ];
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCpAGDSy1NRgmLV_g7qJrCpwOhU9MrfQyY",
+      authDomain: "benefitie.firebaseapp.com",
+      projectId: "benefitie",
+      storageBucket: "benefitie.firebasestorage.app",
+      messagingSenderId: "270365672215",
+      appId: "1:270365672215:web:230d1491091e26ce83ed52"
+    };
+
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const audio = document.getElementById("bgMusic");
+    const musicPillBtn = document.getElementById("musicPillBtn");
+    let manuallyPaused = false;
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function syncMusicLabel() {
+      if (!audio.paused) {
+        musicPillBtn.classList.add("playing");
+        musicPillBtn.textContent = "♪ กำลังเล่น";
+      } else {
+        musicPillBtn.classList.remove("playing");
+        musicPillBtn.textContent = "♫ เพลง";
+      }
+    }
+
+    audio.addEventListener("play", syncMusicLabel);
+    audio.addEventListener("pause", syncMusicLabel);
+
+    function startMusicImmediate() {
+      if (manuallyPaused) return;
+      if (!audio.getAttribute("src")) audio.setAttribute("src", DEFAULT_MUSIC);
+      audio.play().catch(() => {});
+    }
+
+    function enterContactPage() {
+      document.getElementById("welcomeScreen").classList.add("hidden");
+      document.getElementById("mainScreen").classList.add("active");
+      manuallyPaused = false;
+      startMusicImmediate();
+    }
+
+    function backToWelcome() {
+      document.getElementById("mainScreen").classList.remove("active");
+      document.getElementById("welcomeScreen").classList.remove("hidden");
+    }
+
+    function toggleMusicBtn(e) {
+      if (e) e.stopPropagation();
+      if (!audio.getAttribute("src")) audio.setAttribute("src", DEFAULT_MUSIC);
+      if (audio.paused) {
+        manuallyPaused = false;
+        audio.play().catch(() => {});
+      } else {
+        manuallyPaused = true;
+        audio.pause();
+      }
+    }
+
+    window.addEventListener("pointerdown", () => {
+      if (!manuallyPaused && audio.paused) startMusicImmediate();
+    }, { passive: true });
+
+    function renderLinks(links) {
+      const stack = document.getElementById("linksStack");
+      const list = Array.isArray(links) ? links.filter(x => x && (x.title || x.url)) : DEFAULT_LINKS;
+      if (!list.length) {
+        stack.innerHTML = "";
+        return;
+      }
+      stack.innerHTML = list.map(item => `
+        <a href="${escapeHtml(item.url || "#")}" target="_blank" rel="noopener noreferrer" class="pastel-link-box">
+          <span>${escapeHtml(item.title || item.url || "")}</span>
+          <span class="link-arrow">➔</span>
+        </a>
+      `).join("");
+    }
+
+    function applyConfig(d) {
+      if (!d) return;
+      if (d.welcomeImg) document.getElementById("welcomeImg").src = d.welcomeImg;
+      if (d.welcomeName) document.getElementById("welcomeNameText").textContent = d.welcomeName;
+      if (d.welcomeDesc) document.getElementById("welcomeDescText").textContent = d.welcomeDesc;
+      if (d.goToContactLabel) document.getElementById("goToContactBtn").textContent = d.goToContactLabel;
+
+      if (d.bannerImg) document.getElementById("bannerImg").src = d.bannerImg;
+      if (d.profileImg) document.getElementById("profileImg").src = d.profileImg;
+
+      const frameEl = document.getElementById("profileFrameImg");
+      if (d.profileFrameImg) {
+        frameEl.src = d.profileFrameImg;
+        frameEl.style.display = "block";
+      } else {
+        frameEl.removeAttribute("src");
+        frameEl.style.display = "none";
+      }
+
+      if (d.nameSideImg) document.getElementById("nameSideImg").src = d.nameSideImg;
+
+      if (d.shopName) {
+        document.getElementById("shopTitleText").textContent = d.shopName;
+        document.getElementById("pageTitle").textContent = d.shopName + " ♡";
+      }
+      if (d.bioText !== undefined) document.getElementById("bioPanelText").textContent = d.bioText;
+
+      if (Array.isArray(d.links)) {
+        renderLinks(d.links);
+      }
+
+      if (d.musicUrl && audio.getAttribute("src") !== d.musicUrl) {
+        const shouldPlay = !manuallyPaused && !audio.paused;
+        audio.setAttribute("src", d.musicUrl);
+        audio.load();
+        if (shouldPlay) audio.play().catch(() => {});
+      }
+    }
+
+    // สร้างลูกเล่นเกล็ดหิมะ & ดาว โทนขาว-ชมพู (ไม่มีอิโมจิ)
+    const fxLayer = document.getElementById("fxLayer");
+    for (let i = 0; i < 24; i++) {
+      const el = document.createElement("div");
+      if (i % 2 === 0) {
+        const sz = 10 + Math.random() * 12;
+        el.className = "fx-star";
+        el.style.width = sz + "px";
+        el.style.height = sz + "px";
+        el.style.left = (4 + Math.random() * 92) + "vw";
+        el.style.bottom = "-24px";
+        el.style.animationDuration = (10 + Math.random() * 7) + "s";
+        el.style.animationDelay = (Math.random() * 8) + "s";
+      } else {
+        const sz = 6 + Math.random() * 7;
+        el.className = "fx-snow";
+        el.style.width = sz + "px";
+        el.style.height = sz + "px";
+        el.style.left = (4 + Math.random() * 92) + "vw";
+        el.style.top = "-20px";
+        el.style.animationDuration = (9 + Math.random() * 6) + "s";
+        el.style.animationDelay = (Math.random() * 7) + "s";
+      }
+      fxLayer.appendChild(el);
+    }
+
+    renderLinks(DEFAULT_LINKS);
+
+    db.collection(DB_COLLECTION).doc("main").onSnapshot(doc => {
+      if (doc.exists) applyConfig(doc.data());
+    });
+  </script>
+</body>
+</html>
