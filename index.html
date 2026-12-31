@@ -361,9 +361,10 @@
   <audio
     id="bgMusic"
     loop
-    preload="auto"
+    preload="metadata"
     playsinline
-    src="https://file.garden/asG8Gt-rqWIpi3II/%5BAudio%5D%20Raiden%20X%20CHANYEOL%20(%E1%84%8E%E1%85%A1%E1%86%AB%E1%84%8B%E1%85%A7%E1%86%AF)%20%E2%80%93%20Yours%20(Feat.%20LeeHi%20(%E1%84%8B%E1%85%B5%E1%84%92%E1%85%A1%E1%85%B5)%2C%20CHANGMO%20(%E1%84%8E%E1%85%A1%E1%86%BC%E1%85%A6%E1%85%A9)).mp3"
+    crossorigin="anonymous"
+    src="https://files.catbox.moe/rh6iva.mp3"
   ></audio>
 
   <!-- หน้าแรกต้อนรับ -->
@@ -409,7 +410,7 @@ click to watch</div>
 
   <script>
     const DB_COLLECTION = "churi_config";
-    const DEFAULT_MUSIC = "https://file.garden/asG8Gt-rqWIpi3II/%5BAudio%5D%20Raiden%20X%20CHANYEOL%20(%E1%84%8E%E1%85%A1%E1%86%AB%E1%84%8B%E1%85%A7%E1%86%AF)%20%E2%80%93%20Yours%20(Feat.%20LeeHi%20(%E1%84%8B%E1%85%B5%E1%84%92%E1%85%A1%E1%85%B5)%2C%20CHANGMO%20(%E1%84%8E%E1%85%A1%E1%86%BC%E1%85%A6%E1%85%A9)).mp3";
+    const DEFAULT_MUSIC = "https://files.catbox.moe/rh6iva.mp3";
 
     const DEFAULT_LINKS = [
       { title: "♡ liּ݂ne  𓈒:  @݁351h݂ssmr݁  ּ♡", url: "https://lin.ee/tClMC2Y" },
@@ -431,7 +432,15 @@ click to watch</div>
 
     const audio = document.getElementById("bgMusic");
     const musicPillBtn = document.getElementById("musicPillBtn");
+    let currentMusicUrl = DEFAULT_MUSIC;
     let manuallyPaused = false;
+
+    // สำรองด้วย Web Audio API เผื่อ <audio> สตรีมติด
+    let audioCtx = null;
+    let bufferSource = null;
+    let decodedBuffer = null;
+    let loadedBufferUrl = "";
+    let isBufferPlaying = false;
 
     function escapeHtml(str) {
       return String(str || "")
@@ -441,8 +450,12 @@ click to watch</div>
         .replace(/"/g, "&quot;");
     }
 
+    function isAudioPlaying() {
+      return (!audio.paused && !audio.ended) || isBufferPlaying;
+    }
+
     function syncMusicLabel() {
-      if (!audio.paused) {
+      if (isAudioPlaying()) {
         musicPillBtn.classList.add("playing");
         musicPillBtn.textContent = "now playing";
       } else {
@@ -451,13 +464,70 @@ click to watch</div>
       }
     }
 
+    function stopBufferAudio() {
+      if (bufferSource) {
+        try { bufferSource.stop(); } catch (e) {}
+        try { bufferSource.disconnect(); } catch (e) {}
+        bufferSource = null;
+      }
+      isBufferPlaying = false;
+    }
+
+    async function playWithWebAudio(url) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") await audioCtx.resume();
+      if (!decodedBuffer || loadedBufferUrl !== url) {
+        const res = await fetch(url, { mode: "cors" });
+        if (!res.ok) return false;
+        const arr = await res.arrayBuffer();
+        decodedBuffer = await audioCtx.decodeAudioData(arr);
+        loadedBufferUrl = url;
+      }
+      stopBufferAudio();
+      const src = audioCtx.createBufferSource();
+      src.buffer = decodedBuffer;
+      src.loop = true;
+      src.connect(audioCtx.destination);
+      src.start(0);
+      bufferSource = src;
+      isBufferPlaying = true;
+      return true;
+    }
+
+    async function playMusicNow() {
+      const url = (currentMusicUrl || DEFAULT_MUSIC || "").trim();
+      if (!url) return false;
+      if (audio.getAttribute("src") !== url) {
+        audio.setAttribute("src", url);
+        audio.load();
+      }
+      try {
+        await audio.play();
+        manuallyPaused = false;
+        syncMusicLabel();
+        return true;
+      } catch (e) {
+        try {
+          const ok = await playWithWebAudio(url);
+          if (ok) {
+            manuallyPaused = false;
+            syncMusicLabel();
+            return true;
+          }
+        } catch (err2) {}
+        syncMusicLabel();
+        return false;
+      }
+    }
+
     audio.addEventListener("play", syncMusicLabel);
     audio.addEventListener("pause", syncMusicLabel);
 
     function startMusicImmediate() {
       if (manuallyPaused) return;
-      if (!audio.getAttribute("src")) audio.setAttribute("src", DEFAULT_MUSIC);
-      audio.play().catch(() => {});
+      playMusicNow();
     }
 
     function enterContactPage() {
@@ -472,21 +542,24 @@ click to watch</div>
       document.getElementById("welcomeScreen").classList.remove("hidden");
     }
 
-    function toggleMusicBtn(e) {
+    async function toggleMusicBtn(e) {
       if (e) e.stopPropagation();
-      if (!audio.getAttribute("src")) audio.setAttribute("src", DEFAULT_MUSIC);
-      if (audio.paused) {
-        manuallyPaused = false;
-        audio.play().catch(() => {});
-      } else {
-        manuallyPaused = true;
+      if (isAudioPlaying()) {
         audio.pause();
+        stopBufferAudio();
+        manuallyPaused = true;
+        syncMusicLabel();
+        return;
       }
+      musicPillBtn.textContent = "loading";
+      manuallyPaused = false;
+      const ok = await playMusicNow();
+      if (!ok) syncMusicLabel();
     }
 
     window.addEventListener("pointerdown", () => {
-      if (!manuallyPaused && audio.paused) startMusicImmediate();
-    }, { passive: true });
+      if (!manuallyPaused && !isAudioPlaying()) startMusicImmediate();
+    }, { passive: true, once: true });
 
     function renderLinks(links) {
       const stack = document.getElementById("linksStack");
@@ -534,11 +607,12 @@ click to watch</div>
         renderLinks(d.links);
       }
 
-      if (d.musicUrl && audio.getAttribute("src") !== d.musicUrl) {
-        const shouldPlay = !manuallyPaused && !audio.paused;
-        audio.setAttribute("src", d.musicUrl);
-        audio.load();
-        if (shouldPlay) audio.play().catch(() => {});
+      if (d.musicUrl && d.musicUrl !== currentMusicUrl) {
+        currentMusicUrl = d.musicUrl;
+        if (!isAudioPlaying()) {
+          audio.setAttribute("src", currentMusicUrl);
+          audio.load();
+        }
       }
     }
 
