@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard ♡ churi</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --pink-deep: #eb7aa3;
+      --cream-soft: #fffdfd;
+      --card-bg: rgba(255, 255, 255, 0.95);
+      --border-pastel: rgba(235, 122, 163, 0.25);
+      --text-main: #4c3b47;
+      --text-muted: #856b7b;
+      --shadow-pastel: 0 12px 28px rgba(214, 138, 171, 0.16);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Quicksand', 'Mitr', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      color: var(--text-main);
+      background-color: var(--cream-soft);
+      background-image:
+        radial-gradient(rgba(255, 182, 210, 0.34) 1.5px, transparent 1.5px),
+        linear-gradient(155deg, #ffffff 0%, #fff4f8 52%, #ffe6f0 100%);
+      background-size: 36px 36px, 100% 100%;
+      padding: 22px 14px 80px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container { width: 100%; max-width: 460px; }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 2px solid #ffffff;
+      border-radius: 26px;
+      padding: 20px 18px;
+      box-shadow: var(--shadow-pastel);
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .input-box, .textarea-box {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 15px;
+      border: 1.5px solid var(--border-pastel);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 13.5px;
+      outline: none;
+      margin-bottom: 12px;
+    }
+
+    .input-box:focus, .textarea-box:focus { border-color: var(--pink-deep); }
+    .textarea-box { min-height: 78px; resize: vertical; line-height: 1.6; }
+
+    .upload-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+      padding: 12px;
+      border-radius: 18px;
+      background: rgba(255, 245, 249, 0.85);
+      border: 1.5px solid #ffffff;
+    }
+
+    .preview-thumb {
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 1.5px solid #ffffff;
+      background: #fff5f9;
+    }
+
+    .link-item-card {
+      background: #fff7fa;
+      border: 1.5px solid var(--border-pastel);
+      border-radius: 18px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .btn-pink {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 22px;
+      border: 2px solid #ffffff;
+      background: linear-gradient(135deg, #ffa4c6, var(--pink-deep));
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 7px 18px rgba(235, 122, 163, 0.28);
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      border: 1.5px solid var(--border-pastel);
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-del {
+      background: #ffe3ec;
+      border: 1px solid #f4b6ca;
+      color: #b53a65;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- หน้าล็อกอิน -->
+    <div class="card" id="loginCard">
+      <h2 style="text-align:center; color:var(--pink-deep); margin-bottom:16px;">Admin Login ♡ churi</h2>
+      <form onsubmit="handleLogin(event)">
+        <label class="field-label">อีเมล</label>
+        <input type="email" id="loginEmail" class="input-box" placeholder="อีเมลแอดมิน" required>
+
+        <label class="field-label">รหัสผ่าน</label>
+        <input type="password" id="loginPass" class="input-box" placeholder="••••••••" required>
+
+        <button type="submit" class="btn-pink">เข้าสู่ระบบ ✨</button>
+        <p id="loginErr" style="color:#d64c7f; font-size:12px; text-align:center; margin-top:10px; display:none;">อีเมลหรือรหัสผ่านไม่ถูกต้องค่ะ</p>
+      </form>
+    </div>
+
+    <!-- แผงควบคุมหลังบ้าน -->
+    <div id="adminDashboard" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div style="font-size:18px; font-weight:700;">Dashboard ♡ churi</div>
+        <button type="button" class="btn-outline" onclick="handleLogout()">ออกระบบ</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>หน้าแรกต้อนรับ</span></div>
+        <label class="field-label">ชื่อหน้าแรก</label>
+        <input type="text" id="welcomeNameInput" class="input-box">
+
+        <label class="field-label">คำอธิบายหน้าแรก</label>
+        <textarea id="welcomeDescInput" class="textarea-box"></textarea>
+
+        <label class="field-label">ข้อความปุ่มกรอบชมพู</label>
+        <input type="text" id="goToContactLabelInput" class="input-box">
+
+        <div class="upload-row">
+          <label class="field-label" style="margin:0;">รูปหน้าแรก (เลือกจากเครื่องหรือวางลิงก์)</label>
+          <input type="file" accept="image/*" onchange="onPickImage(event, 'welcomeImg')">
+          <input type="text" id="welcomeImgInput" class="input-box" style="margin:0;" oninput="syncPreview('welcomeImg')">
+          <img id="prev_welcomeImg" class="preview-thumb" src="https://files.catbox.moe/h5ii01.png" alt="">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>หน้าโปรไฟล์ &amp; รูปทั้งหมด</span></div>
+        <label class="field-label">ชื่อร้าน</label>
+        <input type="text" id="shopNameInput" class="input-box">
+
+        <label class="field-label">ไบโอร้าน</label>
+        <textarea id="bioTextInput" class="textarea-box"></textarea>
+
+        <div class="upload-row">
+          <label class="field-label" style="margin:0;">รูปแบนเนอร์</label>
+          <input type="file" accept="image/*" onchange="onPickImage(event, 'bannerImg')">
+          <input type="text" id="bannerImgInput" class="input-box" style="margin:0;" oninput="syncPreview('bannerImg')">
+          <img id="prev_bannerImg" class="preview-thumb" src="https://files.catbox.moe/08w0zf.jpeg" alt="">
+        </div>
+
+        <div class="upload-row">
+          <label class="field-label" style="margin:0;">รูปโปรไฟล์</label>
+          <input type="file" accept="image/*" onchange="onPickImage(event, 'profileImg')">
+          <input type="text" id="profileImgInput" class="input-box" style="margin:0;" oninput="syncPreview('profileImg')">
+          <img id="prev_profileImg" class="preview-thumb" src="https://files.catbox.moe/0r38hq.jpeg" alt="">
+        </div>
+
+        <div class="upload-row">
+          <label class="field-label" style="margin:0;">กรอบโปรไฟล์ (เว้นว่างได้หากไม่ใช้)</label>
+          <input type="file" accept="image/*" onchange="onPickImage(event, 'profileFrameImg')">
+          <input type="text" id="profileFrameImgInput" class="input-box" style="margin:0;" oninput="syncPreview('profileFrameImg')">
+          <img id="prev_profileFrameImg" class="preview-thumb" src="" alt="">
+        </div>
+
+        <div class="upload-row">
+          <label class="field-label" style="margin:0;">รูป PNG ข้างๆ ชื่อ</label>
+          <input type="file" accept="image/*" onchange="onPickImage(event, 'nameSideImg')">
+          <input type="text" id="nameSideImgInput" class="input-box" style="margin:0;" oninput="syncPreview('nameSideImg')">
+          <img id="prev_nameSideImg" class="preview-thumb" src="https://files.catbox.moe/gp9ff1.png" alt="">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>คอนแทค (เพิ่ม/ลบเองได้)</span>
+          <button type="button" class="btn-outline" onclick="addLinkItem()">+ เพิ่มช่องทาง</button>
+        </div>
+        <div id="linksEditor"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>เพลง</span></div>
+        <label class="field-label">ลิงก์เพลง (.mp3)</label>
+        <input type="url" id="musicUrlInput" class="input-box" style="margin-bottom:0;">
+      </div>
+
+      <button type="button" class="btn-pink" id="saveAllBtn" onclick="saveConfig()">บันทึกข้อมูลทั้งหมดขึ้นระบบทันที ♡</button>
+    </div>
+  </div>
+
+  <script>
+    const _E = "ZXJ0dHdlcm1tbm9sQGdtYWlsLmNvbQ==";
+    const _P = "Y2h1cmljcmVtMTE=";
+    const DB_COLLECTION = "churi_config";
+    const MAX_DOC_BYTES = 700000;
+
+    const DEFAULT_MUSIC = "https://file.garden/asG8Gt-rqWIpi3II/%5BAudio%5D%20Raiden%20X%20CHANYEOL%20(%E1%84%8E%E1%85%A1%E1%86%AB%E1%84%8B%E1%85%A7%E1%86%AF)%20%E2%80%93%20Yours%20(Feat.%20LeeHi%20(%E1%84%8B%E1%85%B5%E1%84%92%E1%85%A1%E1%84%8B%E1%85%B5)%2C%20CHANGMO%20(%E1%84%8E%E1%85%A1%E1%86%BC%E1%84%86%E1%85%A9)).mp3";
+
+    const DEFAULTS = {
+      welcomeName: "churi",
+      welcomeDesc: "welcome to churi\nclick to watch",
+      goToContactLabel: "go to contact  ♡",
+      welcomeImg: "https://files.catbox.moe/h5ii01.png",
+      bannerImg: "https://files.catbox.moe/08w0zf.jpeg",
+      profileImg: "https://files.catbox.moe/0r38hq.jpeg",
+      profileFrameImg: "",
+      nameSideImg: "https://files.catbox.moe/gp9ff1.png",
+      shopName: "churi",
+      bioText: "♡{֯ ༷𝖽𝗆݂𓈒 𝖿𝗈݁𝗋 ༷𝗐𝗈݂𝗋𝗄 𓈒ִּׂ⑅𓈒",
+      links: [
+        { title: "♡ liּ݂ne  𓈒:  @݁351h݂ssmr݁  ּ♡", url: "https://lin.ee/tClMC2Y" },
+        { title: "♡ ♡𐄙   lin݂e  𓈒ส่ว݁นตั݂ว𓈒  ตอ݁บไว݂  ֯", url: "https://line.me/ti/p/KgFGAdGuyS" },
+        { title: "♡ 𓈒ּּּּּꘓ˳ཾ ᜓ꠆ׅ   ᜓ˳༷ׅ𐡏ᢃ𓈒ཾ    cr݁edּ݂it", url: "https://jumie.luvmeowchi.workers.dev" }
+      ],
+      musicUrl: DEFAULT_MUSIC
+    };
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCpAGDSy1NRgmLV_g7qJrCpwOhU9MrfQyY",
+      authDomain: "benefitie.firebaseapp.com",
+      projectId: "benefitie",
+      storageBucket: "benefitie.firebasestorage.app",
+      messagingSenderId: "270365672215",
+      appId: "1:270365672215:web:230d1491091e26ce83ed52"
+    };
+
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const IMAGE_KEYS = ["welcomeImg", "bannerImg", "profileImg", "profileFrameImg", "nameSideImg"];
+    let linksData = [];
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (sessionStorage.getItem("churi_auth") === "true") openDashboard();
+    });
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const em = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const pw = document.getElementById("loginPass").value.trim();
+      if (em === atob(_E).toLowerCase() && pw === atob(_P)) {
+        sessionStorage.setItem("churi_auth", "true");
+        openDashboard();
+      } else {
+        document.getElementById("loginErr").style.display = "block";
+      }
+    }
+
+    function handleLogout() {
+      sessionStorage.removeItem("churi_auth");
+      location.reload();
+    }
+
+    async function openDashboard() {
+      document.getElementById("loginCard").classList.add("hidden");
+      document.getElementById("adminDashboard").classList.remove("hidden");
+
+      let data = { ...DEFAULTS };
+      try {
+        const snap = await db.collection(DB_COLLECTION).doc("main").get();
+        if (snap.exists) data = { ...data, ...snap.data() };
+      } catch (e) {}
+
+      fillForm(data);
+    }
+
+    function syncPreview(key) {
+      const val = document.getElementById(key + "Input").value.trim();
+      document.getElementById("prev_" + key).src = val || "";
+    }
+
+    function fillForm(d) {
+      document.getElementById("welcomeNameInput").value = d.welcomeName || DEFAULTS.welcomeName;
+      document.getElementById("welcomeDescInput").value = d.welcomeDesc || DEFAULTS.welcomeDesc;
+      document.getElementById("goToContactLabelInput").value = d.goToContactLabel || DEFAULTS.goToContactLabel;
+      document.getElementById("shopNameInput").value = d.shopName || DEFAULTS.shopName;
+      document.getElementById("bioTextInput").value = d.bioText || DEFAULTS.bioText;
+      document.getElementById("musicUrlInput").value = d.musicUrl || DEFAULTS.musicUrl;
+
+      IMAGE_KEYS.forEach(k => {
+        const val = d[k] !== undefined ? d[k] : DEFAULTS[k];
+        document.getElementById(k + "Input").value = val;
+        document.getElementById("prev_" + k).src = val || "";
+      });
+
+      linksData = Array.isArray(d.links)
+        ? d.links.map(item => ({ title: item.title || "", url: item.url || "" }))
+        : DEFAULTS.links.map(item => ({ ...item }));
+
+      renderLinksEditor();
+    }
+
+    function renderLinksEditor() {
+      const wrap = document.getElementById("linksEditor");
+      if (!linksData.length) {
+        wrap.innerHTML = `<div style="font-size:12.5px; color:var(--text-muted); text-align:center; padding:8px;">ยังไม่มีช่องทางคอนแทค</div>`;
+        return;
+      }
+      wrap.innerHTML = linksData.map((item, idx) => `
+        <div class="link-item-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-size:12.5px; font-weight:700;">ช่องทางที่ ${idx + 1}</span>
+            <button type="button" class="btn-del" onclick="removeLinkItem(${idx})">ลบ</button>
+          </div>
+          <label class="field-label">ข้อความที่แสดง</label>
+          <input type="text" class="input-box" value="${escapeHtml(item.title)}" oninput="linksData[${idx}].title = this.value">
+          <label class="field-label">ลิงก์</label>
+          <input type="url" class="input-box" style="margin-bottom:0;" value="${escapeHtml(item.url)}" oninput="linksData[${idx}].url = this.value">
+        </div>
+      `).join("");
+    }
+
+    function addLinkItem() {
+      linksData.push({ title: "♡ ช่องทางใหม่", url: "https://" });
+      renderLinksEditor();
+    }
+
+    function removeLinkItem(idx) {
+      linksData.splice(idx, 1);
+      renderLinksEditor();
+    }
+
+    function readRawDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = ev => resolve(ev.target.result);
+        fr.onerror = () => reject(new Error("อ่านไฟล์ไม่ได้"));
+        fr.readAsDataURL(file);
+      });
+    }
+
+    async function processImageUnlimited(file, maxSide = 960) {
+      const raw = await readRawDataUrl(file);
+      if (new Blob([raw]).size <= MAX_DOC_BYTES) return raw;
+
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          const levels = [
+            { side: maxSide, q: 0.85 },
+            { side: 800, q: 0.76 },
+            { side: 640, q: 0.68 },
+            { side: 480, q: 0.58 }
+          ];
+          let chosen = raw;
+          for (const lv of levels) {
+            const ow = img.naturalWidth || 600;
+            const oh = img.naturalHeight || 600;
+            let tw = ow, th = oh;
+            if (Math.max(ow, oh) > lv.side) {
+              if (ow >= oh) {
+                tw = lv.side;
+                th = Math.max(1, Math.round((oh * lv.side) / ow));
+              } else {
+                th = lv.side;
+                tw = Math.max(1, Math.round((ow * lv.side) / oh));
+              }
+            }
+            const c = document.createElement("canvas");
+            c.width = tw;
+            c.height = th;
+            c.getContext("2d").drawImage(img, 0, 0, tw, th);
+            chosen = c.toDataURL("image/jpeg", lv.q);
+            if (new Blob([chosen]).size <= MAX_DOC_BYTES) break;
+          }
+          resolve(chosen);
+        };
+        img.src = raw;
+      });
+    }
+
+    async function onPickImage(e, key) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const side = key === "profileFrameImg" || key === "nameSideImg" ? 512 : 960;
+      const result = await processImageUnlimited(file, side);
+      document.getElementById(key + "Input").value = result;
+      document.getElementById("prev_" + key).src = result;
+      e.target.value = "";
+    }
+
+    async function saveConfig() {
+      const btn = document.getElementById("saveAllBtn");
+      btn.disabled = true;
+      btn.textContent = "กำลังบันทึก... ⏳";
+
+      const payload = {
+        welcomeName: document.getElementById("welcomeNameInput").value.trim() || DEFAULTS.welcomeName,
+        welcomeDesc: document.getElementById("welcomeDescInput").value,
+        goToContactLabel: document.getElementById("goToContactLabelInput").value.trim() || DEFAULTS.goToContactLabel,
+        welcomeImg: document.getElementById("welcomeImgInput").value.trim() || DEFAULTS.welcomeImg,
+        bannerImg: document.getElementById("bannerImgInput").value.trim() || DEFAULTS.bannerImg,
+        profileImg: document.getElementById("profileImgInput").value.trim() || DEFAULTS.profileImg,
+        profileFrameImg: document.getElementById("profileFrameImgInput").value.trim(),
+        nameSideImg: document.getElementById("nameSideImgInput").value.trim() || DEFAULTS.nameSideImg,
+        shopName: document.getElementById("shopNameInput").value.trim() || DEFAULTS.shopName,
+        bioText: document.getElementById("bioTextInput").value,
+        links: linksData
+          .map(item => ({ title: (item.title || "").trim(), url: (item.url || "").trim() }))
+          .filter(item => item.title || item.url),
+        musicUrl: document.getElementById("musicUrlInput").value.trim() || DEFAULT_MUSIC
+      };
+
+      try {
+        await db.collection(DB_COLLECTION).doc("main").set(payload, { merge: true });
+        alert("บันทึกข้อมูลสำเร็จแล้วค่ะ! หน้าเว็บอัปเดตทันที ♡");
+      } catch (err) {
+        alert("บันทึกไม่สำเร็จ กรุณาลองใหม่อีกครั้งค่ะ");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "บันทึกข้อมูลทั้งหมดขึ้นระบบทันที ♡";
+      }
+    }
+  </script>
+</body>
+</html>
