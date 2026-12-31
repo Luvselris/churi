@@ -215,7 +215,8 @@
     .music-pill-btn.playing {
       border-color: var(--pink-deep);
       color: var(--pink-deep);
-      background: #fff4f8;
+      background: #ffffff;
+      box-shadow: 0 4px 14px rgba(235, 122, 163, 0.16);
     }
 
     .profile-card {
@@ -362,7 +363,7 @@
     loop
     preload="auto"
     playsinline
-    src="https://file.garden/asG8Gt-rqWIpi3II/%5BAudio%5D%20Raiden%20X%20CHANYEOL%20(%E1%84%8E%E1%85%A1%E1%86%AB%E1%84%8B%E1%85%A7%E1%86%AF)%20%E2%80%93%20Yours%20(Feat.%20LeeHi%20(%E1%84%8B%E1%85%B5%E1%84%92%E1%85%A1%E1%84%8B%E1%85%B5)%2C%20CHANGMO%20(%E1%84%8E%E1%85%A1%E1%86%BC%E1%84%86%E1%85%A9)).mp3"
+    src="https://file.garden/asG8Gt-rqWIpi3II/%5BAudio%5D%20Raiden%20X%20CHANYEOL%20(%E1%84%8E%E1%85%A1%E1%86%AB%E1%84%8B%E1%85%A7%E1%86%AF)%20%E2%80%93%20Yours%20(Feat.%20LeeHi%20(%E1%84%8B%E1%85%B5%E1%84%92%E1%85%A1%E1%85%B5)%2C%20CHANGMO%20(%E1%84%8E%E1%85%A1%E1%86%BC%E1%85%A6%E1%85%A9)).mp3"
   ></audio>
 
   <!-- หน้าแรกต้อนรับ -->
@@ -380,7 +381,7 @@ click to watch</div>
   <main class="main-screen" id="mainScreen">
     <div class="top-header-row">
       <button type="button" class="back-pill-btn" onclick="backToWelcome()">← หน้าแรก</button>
-      <button type="button" class="music-pill-btn" id="musicPillBtn" onclick="toggleMusicBtn(event)">♫ เพลง</button>
+      <button type="button" class="music-pill-btn" id="musicPillBtn" onclick="toggleMusicBtn(event)">music</button>
     </div>
 
     <div class="profile-card">
@@ -400,7 +401,7 @@ click to watch</div>
         <img id="nameSideImg" class="floating-name-png" src="https://files.catbox.moe/gp9ff1.png" alt="Icon">
       </div>
 
-      <div class="bio-panel" id="bioPanelText">♡{֯ ༷𝖽𝗆݂𓈒 𝖿𝗈݁𝗋 ༷𝗐𝗈݂𝗋𝗄 𓈒ִּׂ⑅𓈒</div>
+      <div class="bio-panel" id="bioPanelText">♡{֯ ༷𝖽𝗆݂𓈒 𝖿𝗈݁𝗋 ༷𝗐𝗈݂𝗋𝗄 𓈒ִּׂ⑅𓈒</div>
     </div>
 
     <div class="links-stack" id="linksStack"></div>
@@ -408,7 +409,7 @@ click to watch</div>
 
   <script>
     const DB_COLLECTION = "churi_config";
-    const DEFAULT_MUSIC = "https://file.garden/asG8Gt-rqWIpi3II/%5BAudio%5D%20Raiden%20X%20CHANYEOL%20(%E1%84%8E%E1%85%A1%E1%86%AB%E1%84%8B%E1%85%A7%E1%86%AF)%20%E2%80%93%20Yours%20(Feat.%20LeeHi%20(%E1%84%8B%E1%85%B5%E1%84%92%E1%85%A1%E1%84%8B%E1%85%B5)%2C%20CHANGMO%20(%E1%84%8E%E1%85%A1%E1%86%BC%E1%84%86%E1%85%A9)).mp3";
+    const DEFAULT_MUSIC = "https://file.garden/asG8Gt-rqWIpi3II/%5BAudio%5D%20Raiden%20X%20CHANYEOL%20(%E1%84%8E%E1%85%A1%E1%86%AB%E1%84%8B%E1%85%A7%E1%86%AF)%20%E2%80%93%20Yours%20(Feat.%20LeeHi%20(%E1%84%8B%E1%85%B5%E1%84%92%E1%85%A1%E1%85%B5)%2C%20CHANGMO%20(%E1%84%8E%E1%85%A1%E1%86%BC%E1%85%A6%E1%85%A9)).mp3";
 
     const DEFAULT_LINKS = [
       { title: "♡ liּ݂ne  𓈒:  @݁351h݂ssmr݁  ּ♡", url: "https://lin.ee/tClMC2Y" },
@@ -443,10 +444,10 @@ click to watch</div>
     function syncMusicLabel() {
       if (!audio.paused) {
         musicPillBtn.classList.add("playing");
-        musicPillBtn.textContent = "♪ กำลังเล่น";
+        musicPillBtn.textContent = "now playing";
       } else {
         musicPillBtn.classList.remove("playing");
-        musicPillBtn.textContent = "♫ เพลง";
+        musicPillBtn.textContent = "music";
       }
     }
 
